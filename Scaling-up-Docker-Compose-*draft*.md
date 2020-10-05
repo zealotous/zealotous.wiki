@@ -24,11 +24,24 @@ In this post, I'll show how to use docker-compose in the situation
 when you have multiple repositories and docker-compose.yml file per repository.
 
 # What do We have
-Multi-repository project
-A docker-compose file per repository
-docker-compose.yml contains multiple services definitions
-
-<script src="https://gist.github.com/zealotous/ffb9961d82983480eda42d0e58d2195f.js"></script>
+* Multi-repository project
+* A docker-compose file per repository
+* docker-compose.yml contains multiple services definitions
+* Source code directory looks like:
+```
++~/src
+|
+|  project1
++--+-src/*
+|  |
+|  +-docker-compose.yml
+|
+|  project2
++--+-src/*
+|  |
+|  +-docker-compose.yml
+...
+```
 
 # Did I mention that everybody MUST follow conventions?
 ...
