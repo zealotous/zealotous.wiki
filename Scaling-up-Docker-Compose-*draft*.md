@@ -31,6 +31,11 @@ when you have multiple repositories and docker-compose.yml file per repository.
 ```docker-compose -f ./project1/docker-compose.yml -f ./project2/docker-compose.yml ps
 ERROR: Version mismatch: file ./project1/docker-compose.yml specifies version 3.0 but extension file ./project2/docker-compose.yml uses version 3.4
 ```
+```
+# This snippet sets `version: '3.4'` for every */docker-compose.yml within current directory
+ls */docker-compose.yml \
+    | xargs -n1 -i'{}' sed -i -E "s/version.+/version: '3.4'/gi" {}
+```
 * Source code directory looks like:
 ```
 +~/src
@@ -47,22 +52,30 @@ ERROR: Version mismatch: file ./project1/docker-compose.yml specifies version 3.
 ...
 ```
 
+One of the possible solutions is to keep copy-paste `*/docker-compose.yml` file into  
+one gigantic `docker-compose.yml` file. But I'm not going for this.  
 All microservices self-contained and able to run  
 from a repository directory with `docker-compose up -d` command.
 But docker-compose will create separate networks, container namespaces.  
 This makes impediments to our developer experience and seamless communication between containers. 
 
-docker-compose cli able to consume an unlimited number of docker-compose.yml file.  
+docker-compose cli is able to consume an unlimited number of `docker-compose.yml` files.  
 We will use that to build a simple wrapper script around docker-compose.
 
 ```
 #!/usr/bin/env bash
+# "$@" <- double quotes are crucial here. 
+# Otherwise white spaces in the parameter will be rebuilt and 
+# extra parameters won't work if you pass any to the wrapper script
 
-
+docker-compose $(ls */docker-compose.yml | sed 's/^/ -f /gi') "$@"
 ```
 
 # Did I mention that everybody MUST follow conventions?
-...
+It would be too easy right?
+Unfortunately, the script above won't work  
+if you have build directories volumes attached to any described services.
+
 
 # docker-compose.override.yml
 ...
