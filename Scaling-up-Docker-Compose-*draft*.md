@@ -13,11 +13,14 @@ or We do not want to bring extra layers of complexity and costs to the developme
 
 # JRTS@#$%!
 
-I promote Just Run This Stuff/Zero-configuration approaches  
+I promote Just Run This Stuff/Zero-configuration approaches.   
 The development version of a software system should out-of-the-box without extra configuration steps.  
-Reasonable defaults shouldn't block the ability of granular configuration. 
-Pull and run it.
-In this post, I'll show how to use docker-compose in the situation
+Reasonable defaults shouldn't block the ability of granular configuration.  
+For some of the recent Microservices local deployment process looks like:
+1. `git pull git@github.com:example/example.git`
+2. `make start`
+
+In this post, I'll show how to use docker-compose in the situation  
 when you have multiple repositories and docker-compose.yml file per repository.
 
 # Did I mention that everybody MUST follow conventions?
