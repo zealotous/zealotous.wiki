@@ -3,8 +3,8 @@
 In the Microservices Architecture era, modern software is built by multiple teams, repositories, projects.  
 docker-compose is an awesome tool We've been using in our day to day work from day one.  
 It's easy to start and support has a minimal, slick syntax to build and define services.  
-The tool supports the` depend_on` parameter that helps you define dependencies between services. 
-It covers 99% of use cases and does it well.
+The tool supports the` depend_on` parameter that helps you define dependencies between services.  
+It covers 99% of use cases and does it well, doesn't require building complex pipelines for development environments.
 
 In the project I'm working on, we have multiple teams and projects with own docker-compose.yml files.  
 Unfortunately, We do not have a monolithic repository and building, supporting a development environment has become a nightmare.  
@@ -108,15 +108,18 @@ docker-compose $(ls */docker-compose.yml | sed 's/^/ -f /gi') "$@"
 It would be too easy right?  
 Unfortunately, the script above won't work  
 if you have build directories volumes attached to any of the described services.
+```docker-compose $(ls */docker-compose.yml | sed 's/^/ -f /gi') config
+ERROR: build path project1/service1 either does not exist, is not accessible, or is not a valid URL.
+```
 
 The basic problem is that the build context for the docker-compose is a repository folder.  
 We will use environment variables generated from the directory name and '.' as a fallback.
 The '.' fallback is required because We want to keep the ability to run docker-compose  
-on per project bases in test pipelines for example.
+on project bases in test pipelines for example.
 ```
-    for i in */docker-compose.yml; do 
-        d=${i%/docker-compose.yml}; p=${d//-/_}; echo ${p^^}_DIR=./$d; 
-    done
+for i in */docker-compose.yml; do 
+    d=${i%/docker-compose.yml}; p=${d//-/_}; echo ${p^^}_DIR=./$d; 
+done
 ```
 A docker-compose.yml sample:
 ```
@@ -132,6 +135,26 @@ services:
     volumes:
       - ${PROJECT1_DIR:-.}/service1:/app
 ```
+The thing that will work:
+```
+#!/usr/bin/env bash
+# "$@" <- double quotes are crucial here. 
+# Otherwise white spaces in the parameter will be rebuilt and 
+# extra parameters won't work if you pass any to the wrapper script
+env $(
+    for i in */docker-compose.yml; do 
+        d=${i%/docker-compose.yml}; p=${d//-/_}; echo ${p^^}_DIR=./$d; 
+    done
+) \
+    docker-compose \
+        --project-directory=. \
+        --compatibility \
+        $(ls */docker-compose.yml | sed 's/^/ -f /gi') "$@"
+```
+`env` command populates docker-compose call with PROJECT1_DIR=./project1, PROJECT2_DIR=./project2, ...
+Those variables will be used on the parsing step [Environment Variables: the .env file](https://docs.docker.com/compose/environment-variables/#the-env-file).
+`--project-directory=.` - forces docker-compose to use ~/src folder for the project.  
+`--compatibility` - flag is useful if you want to limit resources used by containers.  
 
 # docker-compose.override.yml
 ...
