@@ -2,14 +2,44 @@
 
 In the Microservices Architecture era, modern software is built by multiple teams, repositories, projects.  
 docker-compose is an awesome tool We've been using in our day to day work from day one.  
-It's easy to start and support has a minimal, slick syntax to build and define services.
+It's easy to start and support has a minimal, slick syntax to build and define services.  
 The tool supports the` depend_on` parameter that helps you define dependencies between services. 
 It covers 99% of use cases and does it well.
 
-In the project I'm working on, we have multiple teams and projects with own docker-compose.yml files.
-Unfortunately, We do not have a monolithic repository and building, supporting a development environment has become a nightmare.
+In the project I'm working on, we have multiple teams and projects with own docker-compose.yml files.  
+Unfortunately, We do not have a monolithic repository and building, supporting a development environment has become a nightmare.  
 In some slow-going environments, hard to move everything into Kubernetes and Co,  
 or We do not want to bring extra layers of complexity and costs to the development environment.
+
+# TL;TR
+
+You can go for Kubernetes, Helm, Microk8s, MiniKube in local development  
+if you are starting from scratch.  
+But if you are using docker-compose for a while,  
+you can go for the proposed solution and use docker-compose as a daily driver or  
+intermediate solution for jumping into Kubernetes' world.
+
+Use `${PROJECT?_DIR:-.}` environment variable as a base directory  
+for volumes and docker build context.  
+Run the wrapper script instead of `docker-compose` CLI  
+if your source code directory structure has only one level depth and  
+`docker-compose.yml` files in a repository root.
+
+```
+#!/usr/bin/env bash
+# "$@" <- double quotes are crucial here. 
+# Otherwise white spaces in the parameter will be rebuilt and 
+# extra parameters won't work if you pass any to the wrapper script
+env $(
+    for i in */docker-compose.yml; do 
+        d=${i%/docker-compose.yml}; p=${d//-/_}; echo ${p^^}_DIR=./$d; 
+    done
+) \
+    docker-compose \
+        --project-directory=. \
+        --compatibility \
+        $(ls */docker-compose.yml | sed 's/^/ -f /gi') "$@"
+```
 
 # Jun Run This S@#$%!
 
@@ -27,7 +57,10 @@ when you have multiple repositories and docker-compose.yml file per repository.
 * Multi-repository project
 * A docker-compose file per repository
 * docker-compose.yml contains multiple services definitions
-* All docker-compose files has the same version, otherwise docker-compose will throw the error 
+* service names in one project don't overlap service names in another.  
+Shareable stuff is an exception (mysql, redis, ...)
+* All docker-compose files has the same version,  
+otherwise docker-compose will throw the error 
 ```docker-compose -f ./project1/docker-compose.yml -f ./project2/docker-compose.yml ps
 ERROR: Version mismatch: file ./project1/docker-compose.yml specifies version 3.0 but extension file ./project2/docker-compose.yml uses version 3.4
 ```
@@ -59,7 +92,7 @@ from a repository directory with `docker-compose up -d` command.
 But docker-compose will create separate networks, container namespaces.  
 This makes impediments to our developer experience and seamless communication between containers. 
 
-docker-compose cli is able to consume an unlimited number of `docker-compose.yml` files.  
+docker-compose CLI is able to consume an unlimited number of `docker-compose.yml` files.  
 We will use that to build a simple wrapper script around docker-compose.
 
 ```
@@ -72,10 +105,33 @@ docker-compose $(ls */docker-compose.yml | sed 's/^/ -f /gi') "$@"
 ```
 
 # Did I mention that everybody MUST follow conventions?
-It would be too easy right?
+It would be too easy right?  
 Unfortunately, the script above won't work  
-if you have build directories volumes attached to any described services.
+if you have build directories volumes attached to any of the described services.
 
+The basic problem is that the build context for the docker-compose is a repository folder.  
+We will use environment variables generated from the directory name and '.' as a fallback.
+The '.' fallback is required because We want to keep the ability to run docker-compose  
+on per project bases in test pipelines for example.
+```
+    for i in */docker-compose.yml; do 
+        d=${i%/docker-compose.yml}; p=${d//-/_}; echo ${p^^}_DIR=./$d; 
+    done
+```
+A docker-compose.yml sample:
+```
+# project1/docker-compose.yml
+version: '3.4'
+
+services:
+  service1:
+    image: 888/service1
+    build:
+      context: ${PROJECT1_DIR:-.}/
+      dockerfile: ./service1/Dockerfile
+    volumes:
+      - ${PROJECT1_DIR:-.}/service1:/app
+```
 
 # docker-compose.override.yml
 ...
