@@ -11,6 +11,12 @@ Unfortunately, We do not have a monolithic repository and building, supporting a
 In some slow-going environments, hard to move everything into Kubernetes and Co,  
 or We do not want to bring extra layers of complexity and costs to the development environment.
 
+# TODO:
+* add something about Docker Swarm
+* Kubernetes doesn't build images and using shared folders is a bad idea. =>  
+docker-compose is a lighter utility that supports   
+build image -> build container -> run cycle
+
 # TL;TR
 
 You can go for Kubernetes, Helm, Microk8s, MiniKube in local development  
